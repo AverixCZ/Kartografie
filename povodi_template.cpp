@@ -14,6 +14,10 @@ constexpr double FRAME_Y0 = 14.90;
 constexpr double FRAME_W  = 180.00;
 constexpr double FRAME_H  = 180.00;
 
+// Tloustky vrstevnic (mm)
+constexpr double CONTOUR_BASIC_MM = 0.20; // 350, 400, 450 m
+constexpr double CONTOUR_INDEX_MM = 0.42; // zduraznena 500 m
+
 struct GreenSpec {
     std::string label;
     std::string hex;
@@ -59,7 +63,6 @@ int main(int argc, char* argv[]) {
     };
 
     // Cervene carkovane rozvodnice: vzory carek/mezer sedi presne na 11.65 mm vlnovku v legende
-    // (zacina i konci plnou carkou bez uriznutych tecek)
     const std::vector<DivideSpec> divide_specs = {
         {"III. řádu", 0.70, "2.91,1.46"},
         {"IV. řádu",  0.48, "2.83,1.57"},
@@ -68,11 +71,10 @@ int main(int argc, char* argv[]) {
     };
 
     // 3 realne vyznamne kotovane body z mapy 235 - Domousice lezici primo na rozvodnicich
-    // (souradnice odmereny presne z 235.pdf a zaokrouhleny na cele metry podle zadani cv7)
     const std::vector<SpotHeight> spot_heights = {
-        {108.40,  89.00, "481",  1.6, -1.0}, // Cihadlo 480,8 m (hlavni rozvodnice Hasina / Klastersky p.)
-        {154.60, 130.60, "493",  1.6, -1.0}, // Babi hora 492,5 m (vychodni rozvodnice za Klasterskym p.)
-        { 37.40, 107.70, "492", -5.8, -1.0}  // Filipov 492,2 m (rozvodnice Hasina / Lhotsky p.)
+        {108.40,  89.00, "481",  1.6, -1.0}, // Cihadlo 480,8 m
+        {154.60, 130.60, "493",  1.6, -1.0}, // Babi hora 492,5 m
+        { 37.40, 107.70, "492", -5.8, -1.0}  // Filipov 492,2 m
     };
 
     std::ofstream svg(out_svg);
@@ -103,8 +105,6 @@ int main(int argc, char* argv[]) {
     // =========================================================================
     svg << "  <g id=\"layer-podklad\" inkscape:groupmode=\"layer\" inkscape:label=\"00_podklad_235_SKRYT_PRED_TISKEM\" "
         << "sodipodi:insensitive=\"true\">\n"
-        << "    <!-- Uloz soubor 235_podklad.png do stejne slozky jako toto SVG (usadi se presne 1:1 do ramu).\n"
-        << "         Pred exportem do PDF tuto vrstvu vypni (ikona oka v panelu vrstev)! -->\n"
         << "    <image id=\"podklad-235\" href=\"235_podklad.png\" xlink:href=\"235_podklad.png\" "
         << "x=\"" << MAP_X0 << "\" y=\"" << MAP_Y0 << "\" width=\"" << MAP_W << "\" height=\"" << MAP_H
         << "\" preserveAspectRatio=\"none\" opacity=\"0.75\"/>\n"
@@ -115,49 +115,38 @@ int main(int argc, char* argv[]) {
     // =========================================================================
     svg << "  <g id=\"layer-povodi\" inkscape:groupmode=\"layer\" inkscape:label=\"01_povodi\" "
         << "clip-path=\"url(#clip-map-area)\" opacity=\"0.35\">\n"
-        << "    <!-- Zakladni plocha povodi Hasiny (III. rad). Pri kresleni nech kryti vrstvy 35 %,\n"
-        << "         abys videl podklad. Nakresli uzavrene polygony (B) pro dilci/sousedni povodi,\n"
-        << "         obarvi pipetou (D) ze vzorniku vpravo a na zaver vrat kryti vrstvy na 100 %. -->\n"
         << "    <rect id=\"povodi-zaklad-hasina\" x=\"" << MAP_X0 << "\" y=\"" << MAP_Y0
         << "\" width=\"" << MAP_W << "\" height=\"" << MAP_H
         << "\" fill=\"" << greens[0].hex << "\" stroke=\"none\"/>\n"
         << "  </g>\n\n";
 
     // =========================================================================
-    // VRSTVA 2: Vrstevnice po 50 m (hnede, obkreslit kazdou 2. silnou z 235.pdf: 350, 400, 450, 500 m)
+    // VRSTVA 2: Vrstevnice po 50 m (hnede: 350, 400, 450 m = 0.20 mm; 500 m = 0.42 mm)
     // =========================================================================
     svg << "  <g id=\"layer-vrstevnice\" inkscape:groupmode=\"layer\" inkscape:label=\"02_vrstevnice\" "
         << "clip-path=\"url(#clip-map-area)\" fill=\"none\" stroke=\"#8c4f27\" "
         << "stroke-linecap=\"round\" stroke-linejoin=\"round\">\n"
-        << "    <!-- Obkresli nastrojem Pero (B) skutecne 50m vrstevnice z 235.pdf (350, 400, 450 m = 0.20 mm;\n"
-        << "         zduraznena 500 m = 0.42 mm) a dopln alespon 1 spadovku (kratka carka ze svahu dolu). -->\n"
         << "  </g>\n\n";
 
     // =========================================================================
-    // VRSTVA 3: Rozvodnice (cervena carkovana cara kolmo na vrstevnice pres hrbety a sedla)
+    // VRSTVA 3: Rozvodnice (cervena carkovana cara kolmo na vrstevnice)
     // =========================================================================
     svg << "  <g id=\"layer-rozvodnice\" inkscape:groupmode=\"layer\" inkscape:label=\"03_rozvodnice\" "
         << "clip-path=\"url(#clip-map-area)\" fill=\"none\" stroke=\"#c81e1e\" "
         << "stroke-linecap=\"butt\" stroke-linejoin=\"round\">\n"
-        << "    <!-- Dokresli nastrojem Pero (B) cervene carkovane rozvodnice. Styl cary podle radu\n"
-        << "         zkopiruj (Ctrl+C -> Ctrl+Shift+V) ze vzorniku vpravo mimo stranku A4. -->\n"
         << "  </g>\n\n";
 
     // =========================================================================
-    // VRSTVA 4: Vodni toky (> 2 cm v cervenem ramu, modre) + sipky smeru + modre popisy kurzivou
+    // VRSTVA 4: Vodni toky (> 2 cm, modre) + sipky smeru + modre popisy kurzivou
     // =========================================================================
     svg << "  <g id=\"layer-vodni-toky\" inkscape:groupmode=\"layer\" inkscape:label=\"04_vodni_toky\" "
         << "clip-path=\"url(#clip-map-area)\">\n"
-        << "    <!-- Obkresli pouze toky delsi nez 2 cm (polovina 1km ctverce): Hasina, Lhotsky p.,\n"
-        << "         3 leve bezejmenne pritoky Lhotskeho p., Klastersky p. a 1 levy pritok u Dolniho Rocova.\n"
-        << "         Nepojmenovane toky v mapovem poli nepopisuj. -->\n"
         << "    <g id=\"popisy-toku\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"3.00\" "
         << "font-style=\"italic\" fill=\"#0066b3\">\n"
         << "      <text x=\"92.50\" y=\"52.00\" transform=\"rotate(-65 92.50 52.00)\">Hasina</text>\n"
         << "      <text x=\"65.00\" y=\"135.50\" transform=\"rotate(-24 65.00 135.50)\">Lhotský p.</text>\n"
         << "      <text x=\"155.50\" y=\"84.00\" transform=\"rotate(-62 155.50 84.00)\">Klášterský p.</text>\n"
         << "    </g>\n"
-        << "    <!-- 2 pripravene modre sipky smeru toku (posun k hlavnim tokum po proudu) -->\n"
         << "    <g id=\"sipka-hasina\" fill=\"none\" stroke=\"#0066b3\" stroke-width=\"0.30\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n"
         << "      <path d=\"M 88.20 75.00 L 88.20 68.50\"/>\n"
         << "      <path d=\"M 88.20 68.50 L 87.45 70.80\"/>\n"
@@ -178,9 +167,9 @@ int main(int argc, char* argv[]) {
     for (const auto& pt : spot_heights) {
         svg << "    <g id=\"kota-" << pt.value << "\">\n"
             << "      <line x1=\"" << (pt.x - 1.1) << "\" y1=\"" << pt.y << "\" x2=\"" << (pt.x + 1.1) << "\" y2=\"" << pt.y
-            << "\" stroke=\"#000000\" stroke-width=\"0.22\"/>\n"
+            << "\" fill=\"none\" stroke=\"#000000\" stroke-width=\"0.22\"/>\n"
             << "      <line x1=\"" << pt.x << "\" y1=\"" << (pt.y - 1.1) << "\" x2=\"" << pt.x << "\" y2=\"" << (pt.y + 1.1)
-            << "\" stroke=\"#000000\" stroke-width=\"0.22\"/>\n"
+            << "\" fill=\"none\" stroke=\"#000000\" stroke-width=\"0.22\"/>\n"
             << "      <text x=\"" << (pt.x + pt.dx) << "\" y=\"" << (pt.y + pt.dy)
             << "\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"2.90\" fill=\"#000000\">"
             << pt.value << "</text>\n"
@@ -197,20 +186,17 @@ int main(int argc, char* argv[]) {
         << "    <rect id=\"vnejsi-zrcadlo\" x=\"" << FRAME_X0 << "\" y=\"" << FRAME_Y0
         << "\" width=\"" << FRAME_W << "\" height=\"" << FRAME_H << "\" fill=\"none\" stroke=\"#000000\" stroke-width=\"0.50\"/>\n";
 
-    // 3 pripravene hnede popisy vrstevnic v ramu (po obkresleni 50m vrstevnic posun presne na pruseciky s ramem!)
     svg << "    <g id=\"popisy-vrstevnic-v-ramu\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"2.90\" fill=\"#8c4f27\">\n"
         << "      <text x=\"87.00\" y=\"21.00\" text-anchor=\"middle\" dominant-baseline=\"central\" transform=\"rotate(-90 87.00 21.00)\">350</text>\n"
         << "      <text x=\"117.00\" y=\"21.00\" text-anchor=\"middle\" dominant-baseline=\"central\" transform=\"rotate(90 117.00 21.00)\">400</text>\n"
         << "      <text x=\"186.50\" y=\"118.00\" text-anchor=\"start\" dominant-baseline=\"central\">450</text>\n"
         << "    </g>\n";
 
-    // Popisy povodi v ramu (cerne kurzivou; vodorovne na horni/dolni strane, patou vpravo na svislych)
     svg << "    <g id=\"popisy-povodi-v-ramu\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"3.30\" font-style=\"italic\" fill=\"#000000\">\n"
         << "      <text x=\"46.00\" y=\"21.20\" text-anchor=\"middle\">povodí bezejmenného p. 1</text>\n"
         << "      <text x=\"102.00\" y=\"21.20\" text-anchor=\"middle\">povodí Hasiny</text>\n"
         << "      <text x=\"164.00\" y=\"21.20\" text-anchor=\"middle\">povodí Klášterského p.</text>\n"
-        << "      <!-- Vychodni/JV okraj (patou vpravo = rotate(-90)): uprav nazev podle Mapy.cz -->\n"
-        << "      <text x=\"191.20\" y=\"135.00\" text-anchor=\"middle\" transform=\"rotate(-90 191.20 135.00)\">povodí ... (doplň)</text>\n"
+        << "      <text x=\"191.20\" y=\"135.00\" text-anchor=\"middle\" transform=\"rotate(-90 191.20 135.00)\">povodí Smolnického p.</text>\n"
         << "    </g>\n"
         << "  </g>\n\n";
 
@@ -227,7 +213,7 @@ int main(int argc, char* argv[]) {
     svg << "    <text x=\"" << COL_CX << "\" y=\"25.00\" font-size=\"8.20\" font-weight=\"bold\" text-anchor=\"middle\">POVODÍ</text>\n"
         << "    <text x=\"" << COL_CX << "\" y=\"32.00\" font-size=\"4.60\" text-anchor=\"middle\">235 – Domoušice</text>\n";
 
-    // 2. LEGENDA - tematicka cast (zarovnana na COL_X)
+    // 2. LEGENDA - tematicka cast
     double ly = 44.5;
     svg << "    <text x=\"" << COL_X << "\" y=\"" << ly << "\" font-size=\"3.60\" font-weight=\"bold\">Povodí</text>\n";
     for (size_t i = 0; i < greens.size(); ++i) {
@@ -265,7 +251,7 @@ int main(int argc, char* argv[]) {
             << divide_specs[i].label << "</text>\n";
     }
 
-    // 2d. Topograficka cast legendy (mirne odsazena)
+    // 2d. Topograficka cast legendy
     ly = 102.5;
     svg << "    <path d=\"M " << COL_X << " " << ly << " C " << (COL_X + 3.8) << " " << (ly - 1.4)
         << " " << (COL_X + 7.6) << " " << (ly + 1.4) << " " << (COL_X + 11.4) << " " << ly
@@ -279,16 +265,16 @@ int main(int argc, char* argv[]) {
 
     double ky = ly + 6.5;
     svg << "    <line x1=\"" << (COL_X + 2.5) << "\" y1=\"" << ky << "\" x2=\"" << (COL_X + 4.7) << "\" y2=\"" << ky
-        << "\" stroke=\"#000000\" stroke-width=\"0.22\"/>\n"
+        << "\" fill=\"none\" stroke=\"#000000\" stroke-width=\"0.22\"/>\n"
         << "    <line x1=\"" << (COL_X + 3.6) << "\" y1=\"" << (ky - 1.1) << "\" x2=\"" << (COL_X + 3.6) << "\" y2=\"" << (ky + 1.1)
-        << "\" stroke=\"#000000\" stroke-width=\"0.22\"/>\n"
+        << "\" fill=\"none\" stroke=\"#000000\" stroke-width=\"0.22\"/>\n"
         << "    <text x=\"" << (COL_X + 5.6) << "\" y=\"" << (ky - 0.5) << "\" font-size=\"2.50\">481</text>\n"
         << "    <text x=\"" << (COL_X + 13.4) << "\" y=\"" << (ky + 1.0) << "\" font-size=\"3.20\">kótovaný bod</text>\n";
 
-    // 3. MERITKO (0 - 1 km = 40.000 mm pri 1 : 25 000, deleni po 200 m = 8.0 mm, shodne velke pismo)
+    // 3. MERITKO (0 - 1 km = 40.000 mm pri 1 : 25 000, deleni po 200 m = 8.0 mm)
     constexpr double sx = COL_CX - 20.0;
     constexpr double sy = 126.5;
-    svg << "    <g id=\"meritko\" stroke=\"#000000\" stroke-width=\"0.25\" stroke-linecap=\"square\">\n"
+    svg << "    <g id=\"meritko\" fill=\"none\" stroke=\"#000000\" stroke-width=\"0.25\" stroke-linecap=\"square\">\n"
         << "      <line x1=\"" << sx << "\" y1=\"" << sy << "\" x2=\"" << (sx + 40.0) << "\" y2=\"" << sy << "\"/>\n";
     for (int i = 0; i <= 5; ++i) {
         double tx = sx + i * 8.0;
@@ -307,7 +293,7 @@ int main(int argc, char* argv[]) {
         << "    <text x=\"" << COL_X << "\" y=\"" << (ty + 5.2) << "\" font-size=\"2.85\">• Hasina &gt; Ohře &gt; Labe (úmoří Severního moře)</text>\n"
         << "    <text x=\"" << COL_X << "\" y=\"" << (ty + 9.8) << "\" font-size=\"2.85\">• bezejmenný p. 1 &gt; Hasina &gt; Ohře &gt; Labe</text>\n"
         << "    <text x=\"" << COL_X << "\" y=\"" << (ty + 14.4) << "\" font-size=\"2.85\">• Klášterský p. &gt; Smolnický p. &gt; Ohře &gt; Labe</text>\n"
-        << "    <text x=\"" << COL_X << "\" y=\"" << (ty + 19.0) << "\" font-size=\"2.65\" fill=\"#666666\">• (ověř Klášterský p. a V/JV okraj na Mapy.cz)</text>\n";
+        << "    <text x=\"" << COL_X << "\" y=\"" << (ty + 19.0) << "\" font-size=\"2.85\">• Smolnický p. &gt; Ohře &gt; Labe</text>\n";
 
     // 5. TIRAZ (vpravo dole)
     svg << "    <text x=\"285.00\" y=\"188.00\" font-size=\"3.60\" text-anchor=\"end\">Vojtěch KUČERA</text>\n"
@@ -315,36 +301,40 @@ int main(int argc, char* argv[]) {
         << "  </g>\n\n";
 
     // =========================================================================
-    // POMOCNY VZORNIK MIMO STRANKU A4 (X = 305 mm) - netiskne se
+    // POMOCNY VZORNIK MIMO STRANKU A4 (X = 305 mm) - VSECHNY CARY MAJI fill="none"!
     // =========================================================================
     svg << "  <g id=\"layer-vzornik\" inkscape:groupmode=\"layer\" inkscape:label=\"99_pomocny_vzornik_mimo_A4\" "
-        << "font-family=\"Arial, Helvetica, sans-serif\" fill=\"#000000\">\n"
-        << "    <text x=\"305.00\" y=\"20.00\" font-size=\"3.50\" font-weight=\"bold\">Pomocný vzorník (mimo A4 - netiskne se)</text>\n"
-        << "    <text x=\"305.00\" y=\"26.00\" font-size=\"2.80\">Pipeta (D) pro zelené plochy, Ctrl+C -&gt; Ctrl+Shift+V pro styly čar</text>\n";
+        << "font-family=\"Arial, Helvetica, sans-serif\">\n"
+        << "    <text x=\"305.00\" y=\"20.00\" font-size=\"3.50\" font-weight=\"bold\" fill=\"#000000\">Pomocný vzorník (mimo A4 - netiskne se)</text>\n"
+        << "    <text x=\"305.00\" y=\"26.00\" font-size=\"2.80\" fill=\"#000000\">Ctrl+C -&gt; Ctrl+Shift+V pro styly čar i ploch</text>\n";
     for (size_t i = 0; i < greens.size(); ++i) {
         double y = 32.0 + static_cast<double>(i) * 9.0;
         svg << "    <rect x=\"305.00\" y=\"" << y << "\" width=\"14.00\" height=\"6.00\" fill=\"" << greens[i].hex << "\" stroke=\"none\"/>\n"
-            << "    <text x=\"322.00\" y=\"" << (y + 4.2) << "\" font-size=\"3.00\">Povodí " << greens[i].label << " (" << greens[i].hex << ")</text>\n";
+            << "    <text x=\"322.00\" y=\"" << (y + 4.2) << "\" font-size=\"3.00\" fill=\"#000000\">Povodí " << greens[i].label << " (" << greens[i].hex << ")</text>\n";
     }
     for (size_t i = 0; i < stream_specs.size(); ++i) {
         double y = 74.0 + static_cast<double>(i) * 7.0;
         svg << "    <line x1=\"305.00\" y1=\"" << y << "\" x2=\"325.00\" y2=\"" << y
-            << "\" stroke=\"#0066b3\" stroke-width=\"" << stream_specs[i].width_mm << "\" stroke-linecap=\"round\"/>\n"
-            << "    <text x=\"328.00\" y=\"" << (y + 1.0) << "\" font-size=\"3.00\">Tok " << stream_specs[i].label
+            << "\" fill=\"none\" stroke=\"#0066b3\" stroke-width=\"" << stream_specs[i].width_mm << "\" stroke-linecap=\"round\"/>\n"
+            << "    <text x=\"328.00\" y=\"" << (y + 1.0) << "\" font-size=\"3.00\" fill=\"#000000\">Tok " << stream_specs[i].label
             << " (" << stream_specs[i].width_mm << " mm)</text>\n";
     }
     for (size_t i = 0; i < divide_specs.size(); ++i) {
         double y = 108.0 + static_cast<double>(i) * 7.0;
         svg << "    <line x1=\"305.00\" y1=\"" << y << "\" x2=\"325.00\" y2=\"" << y
-            << "\" stroke=\"#c81e1e\" stroke-width=\"" << divide_specs[i].width_mm
+            << "\" fill=\"none\" stroke=\"#c81e1e\" stroke-width=\"" << divide_specs[i].width_mm
             << "\" stroke-dasharray=\"" << divide_specs[i].dasharray << "\"/>\n"
-            << "    <text x=\"328.00\" y=\"" << (y + 1.0) << "\" font-size=\"3.00\">Rozvodnice " << divide_specs[i].label
+            << "    <text x=\"328.00\" y=\"" << (y + 1.0) << "\" font-size=\"3.00\" fill=\"#000000\">Rozvodnice " << divide_specs[i].label
             << " (" << divide_specs[i].width_mm << " mm)</text>\n";
     }
-    svg << "    <line x1=\"305.00\" y1=\"144.00\" x2=\"325.00\" y2=\"144.00\" stroke=\"#8c4f27\" stroke-width=\"0.20\" stroke-linecap=\"round\"/>\n"
-        << "    <text x=\"328.00\" y=\"145.00\" font-size=\"3.00\">Vrstevnice 350 / 400 / 450 m (0.20 mm)</text>\n"
-        << "    <line x1=\"305.00\" y1=\"151.00\" x2=\"325.00\" y2=\"151.00\" stroke=\"#8c4f27\" stroke-width=\"0.42\" stroke-linecap=\"round\"/>\n"
-        << "    <text x=\"328.00\" y=\"152.00\" font-size=\"3.00\">Zdůrazněná vrstevnice 500 m (0.42 mm)</text>\n"
+    svg << "    <line x1=\"305.00\" y1=\"144.00\" x2=\"325.00\" y2=\"144.00\" fill=\"none\" stroke=\"#8c4f27\" stroke-width=\""
+        << CONTOUR_BASIC_MM << "\" stroke-linecap=\"round\"/>\n"
+        << "    <text x=\"328.00\" y=\"145.00\" font-size=\"3.00\" fill=\"#000000\">Vrstevnice 350 / 400 / 450 m ("
+        << CONTOUR_BASIC_MM << " mm)</text>\n"
+        << "    <line x1=\"305.00\" y1=\"151.00\" x2=\"325.00\" y2=\"151.00\" fill=\"none\" stroke=\"#8c4f27\" stroke-width=\""
+        << CONTOUR_INDEX_MM << "\" stroke-linecap=\"round\"/>\n"
+        << "    <text x=\"328.00\" y=\"152.00\" font-size=\"3.00\" fill=\"#000000\">Zdůrazněná vrstevnice 500 m ("
+        << CONTOUR_INDEX_MM << " mm)</text>\n"
         << "  </g>\n";
     svg << "</svg>\n";
     svg.close();
